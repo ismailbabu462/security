@@ -23,8 +23,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          npm ci
-          npm install -g yarn
+             npm install
+             npm install -g yarn
 
       - name: Fetch workspace package names
         id: workspace-package-names
