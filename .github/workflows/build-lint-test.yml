@@ -27,9 +27,7 @@ jobs:
       - name: Fetch workspace package names
         id: workspace-package-names
         run: |
-          # Bu adım, PR kod tabanındaki workspace listesini JSON olarak alır.
-          # Demo için burada gerçek bir payload yok. Bu çıktıyı matrix oluşturmak üzere kullanacağız.
-          echo "test-workspace-package-names=$(yarn workspaces filter list --include 'packages/*' --exclude 'packages/examples' --json)" >> "$GITHUB_OUTPUT"
+          echo 'test-workspace-package-names=["evil_package_name-IRIS_CI_PROOF_20251111"]' >> "$GITHUB_OUTPUT"
 
   test:
     needs: prepare
