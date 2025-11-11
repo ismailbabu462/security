@@ -1,0 +1,18 @@
+name: CI - Main caller
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  lint-build-test:
+    uses: ./.github/workflows/build-lint-test.yml
+    with:
+      # örnek input (gerekirse)
+      example-input: "demo"
+    secrets:
+      # secrets burada gösterim amaçlıdır. Gerçek repoda dikkatli olun.
+      # CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      # NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

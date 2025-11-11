@@ -1,0 +1,5 @@
+{
+  "name": "evil_package_name-IRIS_CI_PROOF_20251111",
+  "version": "0.0.1",
+  "description": "Benign test package for CI repro. No commands or metacharacters included."
+}
