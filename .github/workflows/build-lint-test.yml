@@ -45,10 +45,8 @@ jobs:
 
       - name: Unsafe-pattern demonstration (DO NOT USE IN PROD)
         run: |
-          # Aşağıdaki satır raporda bildirilen kaçışsız interpolasyon paterniyle birebir eşleşir.
-          # ÖRNEK: raporunuzda bahsedilen problemli kullanım budur:
-          echo "coverage-folder=$(yarn workspaces list --json | grep ${{ matrix.package-name }} | jq -r '.location')/coverage" >> "$GITHUB_OUTPUT"
-          echo "artifact-name=$(echo ${{ matrix.package-name }} | sed 's:.*/::')" >> "$GITHUB_OUTPUT"
+          echo "coverage-folder=\$(yarn workspaces list --json | grep $pkg | jq -r '.location')/coverage" >> "$GITHUB_OUTPUT"
+          echo "artifact-name=\$(echo $pkg | sed 's:.*/::')" >> "$GITHUB_OUTPUT"
 
       - name: Show produced outputs
         run: |
