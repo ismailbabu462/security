@@ -1,4 +1,4 @@
-name: Reusable - build-lint-test-FINAL-POC
+name: Reusable - build-lint-test-FINAL-FIXED
 
 on:
   workflow_call:
@@ -21,33 +21,32 @@ jobs:
         with:
           node-version: '18'
 
-      # EKSİK 1: Root package.json dosyasını elle oluşturuyoruz
+      # EKSİK 1: Root package.json oluştur
       - name: Create Missing Root Package.json
         run: |
           echo '{"name": "root-project", "private": true, "workspaces": ["packages/*"]}' > package.json
-          echo "Root package.json oluşturuldu."
+          # Boş bir yarn.lock oluştur ki Yarn şaşırmasın
+          touch yarn.lock 
 
-      # EKSİK 2: Yarn Berry (v3/v4) Kurulumu
-      # MetaMask 'list' komutunu kullandığı için Yarn 1 işe yaramaz.
+      # EKSİK 2: Yarn Berry Kurulumu
       - name: Setup Yarn Berry
         run: |
           npm install -g yarn
           yarn set version berry
-          # Node-modules linker kullan ki hata vermesin
           yarn config set nodeLinker node-modules
-          yarn --version
 
+      # HATA DÜZELTME BURADA: --no-immutable ekledik
       - name: Install Dependencies
-        run: yarn install
+        run: yarn install --no-immutable
 
       - name: Fetch workspace package names
         id: workspace-package-names
         run: |
           echo "=== YARN LIST ÇIKTISI (HAM) ==="
+          # Hata verirse bile devam etsin diye || true ekleyebilirsin ama gerekmemeli
           yarn workspaces list --json
           
-          # Zehirli paketi alıp JSON Array'e çeviriyoruz
-          # Yarn Berry NDJSON (Satır satır JSON) verir, jq -s ile birleştiriyoruz.
+          # Zehirli paketi filtrele
           OUTPUT=$(yarn workspaces list --json | jq -s -c '[.[] | .name]')
           
           echo "=== FİLTRELENMİŞ ÇIKTI ==="
@@ -71,11 +70,10 @@ jobs:
 
       - name: Unsafe-pattern demonstration (RCE PROOF)
         run: |
-          # İŞTE BÜYÜK AN: Payload burada patlayacak
-          echo "Çalıştırılan komut simülasyonu..."
+          echo "### RCE TEST BAŞLIYOR ###"
           
-          # Bu satır MetaMask'taki zafiyetin aynısıdır:
+          # MetaMask Zafiyet Noktası:
           echo "coverage-folder=\$(yarn workspaces list --json | grep ${{ matrix.package-name }} | jq -r '.location')/coverage" >> "$GITHUB_OUTPUT"
           
-          # İkinci ispat:
+          # İkinci ispat noktası:
           echo "artifact-name=\$(echo ${{ matrix.package-name }} | sed 's:.*/::')" >> "$GITHUB_OUTPUT"
