@@ -1,4 +1,4 @@
-name: Reusable - build-lint-test-REAL-POC
+name: Reusable - build-lint-test-DEBUG
 
 on:
   workflow_call:
@@ -16,33 +16,44 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node (for yarn)
+      - name: Setup Node (Force Yarn 1)
         uses: actions/setup-node@v4
         with:
           node-version: '18'
-
-      - name: Install dependencies
+      
+      - name: Debug - List Files
         run: |
-          npm install -g yarn
-          # Yarn 2+ (Berry) için versiyon ayarı gerekebilir, 
-          # ama varsayılan Yarn 1 ise komut farklıdır. 
-          # MetaMask Yarn 3/4 kullanıyorsa bu komut çalışır:
-          yarn set version berry || true 
+          echo "=== DOSYA YAPISI KONTROLU ==="
+          ls -R
+          echo "=== ROOT PACKAGE.JSON ==="
+          cat package.json || echo "Root package.json YOK!"
+          echo "=== PAYLOAD PACKAGE.JSON ==="
+          cat packages/*/package.json || echo "Payload package.json YOK!"
 
       - name: Fetch workspace package names
         id: workspace-package-names
         run: |
-          # DİKKAT: jq kullanarak çıktıyı temiz bir JSON Array'e ["paket1", "paket2"] çeviriyoruz.
-          # Bu sayede Matrix hata vermeden çalışır.
+          # Yarn Classic (v1) kullanıyoruz, en basiti bu.
+          npm install -g yarn@1
+          
+          echo "=== HAM YARN ÇIKTISI ==="
+          yarn workspaces list --json || echo "Yarn hata verdi!"
+          
+          echo "=== JQ İLE FİLTRELENMİŞ ÇIKTI ==="
+          # jq komutunu basitleştirdim. Sadece .name alıyoruz.
           OUTPUT=$(yarn workspaces list --json | jq -s -c '[.[] | .name]')
+          echo "$OUTPUT"
+          
+          # Çıktıyı GitHub Output'a yaz
           echo "test-workspace-package-names=$OUTPUT" >> "$GITHUB_OUTPUT"
 
   test:
     needs: prepare
     runs-on: ubuntu-latest
+    # Eğer prepare çıktısı boşsa test job'ı hata vermesin diye kontrol ekleyebiliriz ama 
+    # şimdilik matrix'in patlamasını izlemek daha öğretici.
     strategy:
       matrix:
-        # Matrix artık temiz bir liste alıyor
         package-name: ${{ fromJson(needs.prepare.outputs.test-workspace-package-names) }}
     steps:
       - name: Checkout
@@ -52,17 +63,10 @@ jobs:
         run: |
           echo "Matrix package-name: '${{ matrix.package-name }}'"
 
-      - name: Unsafe-pattern demonstration (RCE HERE)
+      - name: Unsafe-pattern demonstration
         run: |
-          # KRİTİK NOKTA BURASI: $pkg değil, direkt ${{ matrix.package-name }} kullanıyoruz.
-          # GitHub buraya noktalı virgülü (;) yapıştırdığı an komut bölünüp çalışacak.
+          # RCE DENEMESİ
+          echo "Hedef Paket: ${{ matrix.package-name }}"
           
           echo "coverage-folder=\$(yarn workspaces list --json | grep ${{ matrix.package-name }} | jq -r '.location')/coverage" >> "$GITHUB_OUTPUT"
-          
-          # İkinci ispat noktası:
           echo "artifact-name=\$(echo ${{ matrix.package-name }} | sed 's:.*/::')" >> "$GITHUB_OUTPUT"
-
-      - name: Show produced outputs
-        run: |
-          echo "Prepared outputs (for demo):"
-          echo "test-workspace-package-names=${{ needs.prepare.outputs.test-workspace-package-names }}"
